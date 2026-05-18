@@ -1,0 +1,309 @@
+<html>
+<head>
+<style>
+body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 900px; margin: 40px auto; line-height: 1.6; color: #333; }
+h1 { color: #0052CC; border-bottom: 3px solid #0052CC; padding-bottom: 10px; }
+h2 { color: #172B4D; border-bottom: 1px solid #DFE1E6; padding-bottom: 8px; margin-top: 30px; }
+h3 { color: #253858; }
+table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+th, td { border: 1px solid #DFE1E6; padding: 10px 12px; text-align: left; }
+th { background-color: #F4F5F7; font-weight: 600; }
+code { background-color: #F4F5F7; padding: 2px 6px; border-radius: 3px; font-family: 'Courier New', monospace; font-size: 0.9em; }
+pre { background-color: #F4F5F7; padding: 15px; border-radius: 5px; overflow-x: auto; border: 1px solid #DFE1E6; }
+.info-panel { background-color: #DEEBFF; border-left: 4px solid #0052CC; padding: 15px; margin: 15px 0; border-radius: 3px; }
+.warning-panel { background-color: #FFFAE6; border-left: 4px solid #FF8B00; padding: 15px; margin: 15px 0; border-radius: 3px; }
+.success-panel { background-color: #E3FCEF; border-left: 4px solid #36B37E; padding: 15px; margin: 15px 0; border-radius: 3px; }
+ul { padding-left: 20px; }
+li { margin-bottom: 5px; }
+</style>
+</head>
+<body>
+
+<h1>Security Scanner Agent — Documentation</h1>
+
+<div class="info-panel">
+<strong>Overview:</strong> A custom GitHub Copilot Chat agent that performs comprehensive security vulnerability scanning on any codebase directly within VS Code. It produces both a chat summary and a file-based report (Excel or Text).
+</div>
+
+<h2>What It Does</h2>
+
+<ul>
+<li>Scans source code for <strong>OWASP Top 10</strong> vulnerabilities (injection, XSS, SSRF, broken auth, etc.)</li>
+<li>Detects <strong>hardcoded secrets</strong> (API keys, passwords, AWS credentials, private keys)</li>
+<li>Audits <strong>dependencies</strong> for known CVEs and outdated packages</li>
+<li>Identifies <strong>insecure configurations</strong> (debug mode, weak CORS, missing security headers)</li>
+<li>Generates a <strong>structured report</strong> — Excel (.xlsx) or plain text (.txt)</li>
+<li>Supports <strong>any language/framework</strong> — .NET, Angular, Node.js, Python, Java, and more</li>
+</ul>
+
+<h2>Architecture</h2>
+
+<pre>
+.github/
+  agents/
+    security-scanner.agent.md       ← Agent definition (persona + rules)
+  prompts/
+    scan-my-changes.prompt.md       ← Scans only git-changed files
+    scan-all-changes.prompt.md      ← Scans entire codebase
+README.md                           ← Documentation
+</pre>
+
+<h2>How It Works</h2>
+
+<ol>
+<li>User invokes the agent via <code>@security-scanner</code> in Copilot Chat</li>
+<li>VS Code loads the agent definition and Copilot adopts the security scanner persona</li>
+<li>The agent uses its declared tools (read, search, execute, web, todo) to:
+    <ul>
+    <li>Discover project structure and identify languages/frameworks</li>
+    <li>Read source files systematically looking for vulnerability patterns</li>
+    <li>Check configuration files and environment files for secrets</li>
+    <li>Audit dependency manifests against known CVEs</li>
+    <li>Run available security tools (npm audit, pip-audit, etc.)</li>
+    </ul>
+</li>
+<li>Produces a structured chat report with all findings</li>
+<li>Generates a file-based report (Excel or Text) in the workspace root</li>
+</ol>
+
+<h2>Setup Instructions</h2>
+
+<h3>Prerequisites</h3>
+<table>
+<tr><th>Requirement</th><th>Details</th></tr>
+<tr><td>VS Code</td><td>Latest version</td></tr>
+<tr><td>GitHub Copilot Chat</td><td>Extension installed and active</td></tr>
+<tr><td>Copilot Subscription</td><td>Individual, Business, or Enterprise</td></tr>
+<tr><td>Node.js (optional)</td><td>Only needed if you want Excel report output</td></tr>
+</table>
+
+<h3>Installation</h3>
+
+<ol>
+<li>Copy the <code>.github/</code> folder into your project root</li>
+<li>If your project already has a <code>.github/</code> folder, just add the <code>agents/</code> and <code>prompts/</code> subfolders inside it</li>
+<li>Open the project in VS Code</li>
+<li>Done — no other configuration needed</li>
+</ol>
+
+<div class="warning-panel">
+<strong>Note:</strong> This agent works only in VS Code, not in Visual Studio (the full IDE). Visual Studio does not support custom <code>.github/agents/</code> files.
+</div>
+
+<h2>Usage</h2>
+
+<table>
+<tr><th>Command</th><th>Description</th></tr>
+<tr><td><code>@security-scanner Scan this codebase</code></td><td>Invoke the agent directly with any instruction</td></tr>
+<tr><td><code>/scan-all-changes</code></td><td>Full scan of the entire codebase</td></tr>
+<tr><td><code>/scan-my-changes</code></td><td>Scan only staged/modified files (pre-commit check)</td></tr>
+</table>
+
+<h2>Output</h2>
+
+<h3>1. Chat Summary (Always)</h3>
+<p>A structured vulnerability report displayed directly in Copilot Chat with severity counts and detailed findings.</p>
+
+<h3>2. File Report</h3>
+<p>The agent checks if <code>exceljs</code> is available:</p>
+<ul>
+<li><strong>If available</strong> → generates <code>security-scan-report-YYYY-MM-DD.xlsx</code></li>
+<li><strong>If not available</strong> → asks the user whether to install it or fall back to text format</li>
+<li><strong>If user says No</strong> → generates <code>security-scan-report-YYYY-MM-DD.txt</code></li>
+</ul>
+
+<h4>Excel Report Structure</h4>
+<table>
+<tr><th>Sheet</th><th>Contents</th></tr>
+<tr><td>Summary</td><td>Severity counts with color-coded cells</td></tr>
+<tr><td>Findings</td><td>Full details for every vulnerability (filterable columns)</td></tr>
+<tr><td>Recommendations</td><td>Prioritized remediation actions with status tracking</td></tr>
+</table>
+
+<h4>Text Report Structure</h4>
+<p>Same content as Excel but in plain text format with sections for Summary, Findings, and Recommendations.</p>
+
+<h2>Vulnerability Categories Covered</h2>
+
+<h3>OWASP Top 10</h3>
+<table>
+<tr><th>Category</th><th>Examples</th></tr>
+<tr><td>Injection</td><td>SQL, NoSQL, OS command, LDAP, XSS</td></tr>
+<tr><td>Broken Authentication</td><td>Weak passwords, missing MFA, session fixation</td></tr>
+<tr><td>Sensitive Data Exposure</td><td>Unencrypted PII, missing TLS, weak crypto</td></tr>
+<tr><td>XXE</td><td>XML External Entities</td></tr>
+<tr><td>Broken Access Control</td><td>IDOR, privilege escalation, missing authZ</td></tr>
+<tr><td>Security Misconfiguration</td><td>Default credentials, verbose errors</td></tr>
+<tr><td>XSS</td><td>Stored, reflected, DOM-based</td></tr>
+<tr><td>Insecure Deserialization</td><td>Untrusted data deserialization</td></tr>
+<tr><td>Vulnerable Components</td><td>Outdated packages with known CVEs</td></tr>
+<tr><td>Insufficient Logging</td><td>Missing audit trails</td></tr>
+<tr><td>SSRF</td><td>Server-Side Request Forgery</td></tr>
+</table>
+
+<h3>Secrets & Credentials</h3>
+<ul>
+<li>Hardcoded API keys, tokens, passwords</li>
+<li>Private keys or certificates committed to repo</li>
+<li>Connection strings with embedded credentials</li>
+<li><code>.env</code> files with secrets that shouldn't be committed</li>
+<li>Cloud provider credentials (AWS, Azure, GCP)</li>
+</ul>
+
+<h3>Dependency Vulnerabilities</h3>
+<ul>
+<li>Outdated packages with known CVEs</li>
+<li>Unpinned dependency versions</li>
+<li>Dependencies from untrusted sources</li>
+</ul>
+
+<h3>Insecure Configurations</h3>
+<ul>
+<li>Debug mode in production</li>
+<li>CORS wildcard usage</li>
+<li>Missing security headers (CSP, HSTS, X-Frame-Options)</li>
+<li>Disabled SSL/TLS verification</li>
+<li>Insecure cookie settings</li>
+</ul>
+
+<h2>Severity Classification</h2>
+
+<table>
+<tr><th>Severity</th><th>Criteria</th><th>Color</th></tr>
+<tr><td><strong>Critical</strong></td><td>Exploitable RCE, auth bypass, leaked production secrets</td><td style="background-color:#8B0000;color:white;">Dark Red</td></tr>
+<tr><td><strong>High</strong></td><td>SQL injection, XSS, SSRF, hardcoded credentials</td><td style="background-color:#FF4500;color:white;">Orange-Red</td></tr>
+<tr><td><strong>Medium</strong></td><td>Missing security headers, weak crypto, overly permissive CORS</td><td style="background-color:#FFA500;color:white;">Orange</td></tr>
+<tr><td><strong>Low</strong></td><td>Information disclosure, verbose errors, minor misconfigurations</td><td style="background-color:#4682B4;color:white;">Steel Blue</td></tr>
+<tr><td><strong>Informational</strong></td><td>Best practice recommendations, defense-in-depth suggestions</td><td style="background-color:#808080;color:white;">Gray</td></tr>
+</table>
+
+<h2>Constraints & Safety</h2>
+
+<ul>
+<li><strong>Read-only</strong> — the agent never modifies your source code</li>
+<li><strong>Redacts secrets</strong> — only shows first 4 characters of found credentials</li>
+<li><strong>Evidence-based</strong> — only reports confirmed or high-confidence findings</li>
+<li><strong>Non-destructive</strong> — cleans up any temporary files it creates (exceljs, generator script)</li>
+<li><strong>No package.json changes</strong> — uses <code>--no-save</code> when installing exceljs</li>
+</ul>
+
+<h2>Example</h2>
+
+<div class="success-panel">
+<strong>Scenario:</strong> Scanning a Node.js + Express API for vulnerabilities before a release.
+</div>
+
+<h3>Step 1: Setup</h3>
+<pre>
+my-api-project/
+  .github/
+    agents/
+      security-scanner.agent.md
+    prompts/
+      scan-my-changes.prompt.md
+      scan-all-changes.prompt.md
+  src/
+    server.js
+    auth.js
+    database.js
+  package.json
+  .env
+</pre>
+
+<h3>Step 2: Invoke the Agent</h3>
+<p>In VS Code Copilot Chat, type:</p>
+<pre>@security-scanner Scan this codebase for vulnerabilities</pre>
+
+<h3>Step 3: Agent Scans the Code</h3>
+<p>The agent reads through all files and identifies issues like:</p>
+
+<pre>
+## Security Scan Report
+
+### Summary
+- Critical: 2
+- High: 3
+- Medium: 2
+- Low: 1
+- Informational: 1
+
+### Findings
+
+#### [CRITICAL] SQL Injection
+- Category: Injection (OWASP A03:2021)
+- File: src/database.js (line 45)
+- Description: User input is concatenated directly into SQL query
+- Impact: Attacker can read/modify/delete entire database
+- Recommendation: Use parameterized queries
+- Reference: CWE-89
+
+#### [CRITICAL] Hardcoded AWS Credentials
+- Category: Secrets & Credentials
+- File: .env
+- Description: AWS access key and secret key committed to repository
+- Impact: Full AWS account compromise
+- Recommendation: Remove from repo, rotate credentials, add .env to .gitignore
+- Reference: CWE-798
+
+#### [HIGH] Reflected XSS
+- Category: XSS (OWASP A03:2021)
+- File: src/server.js (line 28)
+- Description: User input rendered in HTML without encoding
+- Impact: Session hijacking, phishing
+- Recommendation: HTML-encode all user input before rendering
+- Reference: CWE-79
+...
+</pre>
+
+<h3>Step 4: Report Generated</h3>
+<p>The agent generates <code>security-scan-report-2026-05-18.xlsx</code> in the project root with three sheets:</p>
+
+<p><strong>Summary sheet:</strong></p>
+<table>
+<tr><th>Severity</th><th>Count</th></tr>
+<tr><td style="background-color:#8B0000;color:white;">Critical</td><td>2</td></tr>
+<tr><td style="background-color:#FF4500;color:white;">High</td><td>3</td></tr>
+<tr><td style="background-color:#FFA500;color:white;">Medium</td><td>2</td></tr>
+<tr><td style="background-color:#4682B4;color:white;">Low</td><td>1</td></tr>
+<tr><td style="background-color:#808080;color:white;">Informational</td><td>1</td></tr>
+</table>
+
+<p><strong>Findings sheet:</strong></p>
+<table>
+<tr><th>#</th><th>Severity</th><th>Title</th><th>Category</th><th>File</th><th>Recommendation</th></tr>
+<tr><td>1</td><td style="background-color:#8B0000;color:white;">Critical</td><td>SQL Injection</td><td>Injection</td><td>src/database.js</td><td>Use parameterized queries</td></tr>
+<tr><td>2</td><td style="background-color:#8B0000;color:white;">Critical</td><td>Hardcoded AWS Credentials</td><td>Secrets</td><td>.env</td><td>Remove and rotate</td></tr>
+<tr><td>3</td><td style="background-color:#FF4500;color:white;">High</td><td>Reflected XSS</td><td>XSS</td><td>src/server.js</td><td>HTML-encode output</td></tr>
+</table>
+
+<p><strong>Recommendations sheet:</strong></p>
+<table>
+<tr><th>Priority</th><th>Action</th><th>Status</th></tr>
+<tr><td>1</td><td>Rotate all exposed AWS credentials immediately</td><td>Open</td></tr>
+<tr><td>2</td><td>Add .env to .gitignore</td><td>Open</td></tr>
+<tr><td>3</td><td>Fix SQL injection with parameterized queries</td><td>Open</td></tr>
+<tr><td>4</td><td>Implement output encoding for all HTML responses</td><td>Open</td></tr>
+</table>
+
+<h2>Sharing with Your Team</h2>
+
+<ol>
+<li>Commit the <code>.github/agents/</code> and <code>.github/prompts/</code> folders to your repo</li>
+<li>Every team member who pulls the repo will automatically have access to <code>@security-scanner</code></li>
+<li>No installation or configuration required on their end — just VS Code + Copilot</li>
+</ol>
+
+<h2>FAQ</h2>
+
+<table>
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>Does it work in Visual Studio?</td><td>No — VS Code only. Custom agents are a VS Code feature.</td></tr>
+<tr><td>Does it work for .NET and Angular?</td><td>Yes — it's language-agnostic. Works with any codebase.</td></tr>
+<tr><td>Does it modify my code?</td><td>Never. It's strictly read-only.</td></tr>
+<tr><td>What if Node.js isn't installed?</td><td>It falls back to generating a text report (.txt).</td></tr>
+<tr><td>Where is the report saved?</td><td>In the workspace/project root folder.</td></tr>
+<tr><td>Does it cost extra?</td><td>No — uses your existing Copilot subscription.</td></tr>
+</table>
+
+</body>
+</html>
